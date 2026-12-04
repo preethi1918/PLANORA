@@ -1,0 +1,86 @@
+/* ==========================================================================
+   Planora Design Tokens
+   Warm off-white canvas, deep navy ink, restrained lime-green accent
+   ========================================================================== */
+
+:root {
+  /* Surface & Canvas */
+  --bg-page: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fffdf9;
+  --bg-subtle: #f3f0ea;
+  --bg-muted: #ebe6dd;
+
+  /* Navy Typography */
+  --navy-950: #0b1322;
+  --navy-900: #111c33;
+  --navy-800: #1d2b45;
+  --navy-600: #46536b;
+  --navy-500: #637087;
+  --navy-400: #8792a6;
+
+  --text-primary: var(--navy-900);
+  --text-secondary: var(--navy-600);
+  --text-muted: var(--navy-500);
+  --text-on-dark: #faf8f5;
+
+  /* Restrained Lime-Green Accent */
+  --accent-lime: #84cc16;
+  --accent-lime-hover: #73b710;
+  --accent-lime-soft: #eef8d6;
+  --accent-lime-border: #c5e384;
+  --accent-lime-ink: #365314;
+
+  /* Hairline Borders */
+  --border-subtle: rgba(17, 28, 51, 0.08);
+  --border-default: rgba(17, 28, 51, 0.13);
+  --border-strong: rgba(17, 28, 51, 0.24);
+
+  /* Subtle Shadows */
+  --shadow-xs: 0 1px 2px rgba(17, 28, 51, 0.04);
+  --shadow-sm: 0 2px 6px rgba(17, 28, 51, 0.05), 0 1px 2px rgba(17, 28, 51, 0.03);
+  --shadow-md: 0 10px 26px -8px rgba(17, 28, 51, 0.09), 0 2px 6px rgba(17, 28, 51, 0.04);
+  --shadow-featured: 0 18px 40px -14px rgba(17, 28, 51, 0.14), 0 4px 10px rgba(17, 28, 51, 0.04);
+
+  /* Typography */
+  --font-display: 'Manrope', 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'DM Sans', 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: clamp(1.75rem, 2.6vw, 2.25rem);
+  --text-4xl: clamp(2.25rem, 4.4vw, 3.375rem);
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* Radii (restrained, architectural) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* Layout */
+  --container-max: 1140px;
+  --header-height: 72px;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}

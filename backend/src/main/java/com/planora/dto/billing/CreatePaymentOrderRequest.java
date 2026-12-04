@@ -32,3 +32,4 @@ public class CreatePaymentOrderRequest {
         this.billingCycle = billingCycle;
     }
 }
+

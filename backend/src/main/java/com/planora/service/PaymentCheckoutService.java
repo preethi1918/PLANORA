@@ -24,6 +24,9 @@ import com.planora.repository.PaymentRepository;
 import com.planora.repository.SubscriptionRepository;
 import com.planora.service.RazorpayGatewayClient.GatewayOrderResult;
 import java.time.Instant;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +34,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PaymentCheckoutService {
 
+    private static final Logger log = LoggerFactory.getLogger(PaymentCheckoutService.class);
     private static final String CURRENCY_INR = "INR";
+    private static final List<PaymentStatus> OPEN_PAYMENT_STATUSES =
+            List.of(PaymentStatus.CREATED, PaymentStatus.PENDING);
 
     private final PaymentRepository paymentRepository;
     private final SubscriptionRepository subscriptionRepository;
@@ -64,6 +70,9 @@ public class PaymentCheckoutService {
         Subscription subscription = resolveTargetSubscription(email, request);
 
         Plan plan = subscription.getPlan();
+        if (!plan.isActive()) {
+            throw new BadRequestException("Selected pricing plan is not currently active.");
+        }
         int serverAmountInr = planService.calculateAmountInr(plan, subscription.getBillingCycle().name());
         if (serverAmountInr <= 0) {
             throw new BadRequestException("Free plans do not require a payment order.");
@@ -79,6 +88,8 @@ public class PaymentCheckoutService {
             subscription.setAmountInr(serverAmountInr);
             subscriptionRepository.save(subscription);
         }
+
+        cancelOpenOrdersForSubscription(subscription.getId(), null, "Superseded by new checkout payment order");
 
         int amountPaise = serverAmountInr * 100;
         String receipt = "planora_sub_" + subscription.getId() + "_" + System.currentTimeMillis();
@@ -101,6 +112,13 @@ public class PaymentCheckoutService {
         payment.setProviderMode(gatewayOrder.providerMode());
 
         Payment saved = paymentRepository.save(payment);
+        log.info(
+                "Payment order {} created for user={} subscription={} amountInr={} mode={}",
+                saved.getGatewayOrderId(),
+                user.getId(),
+                subscription.getId(),
+                serverAmountInr,
+                gatewayOrder.providerMode());
 
         PaymentOrderResponse response = new PaymentOrderResponse();
         response.setPaymentId(saved.getId());
@@ -125,9 +143,9 @@ public class PaymentCheckoutService {
     @Transactional(noRollbackFor = BadRequestException.class)
     public PaymentVerificationResponse verifyPayment(String email, VerifyPaymentRequest request) {
         User user = userService.getByEmailOrThrow(email);
-        Payment payment = paymentRepository.findByGatewayOrderId(request.getGatewayOrderId().trim())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Payment order not found: " + request.getGatewayOrderId()));
+        String orderId = request.getGatewayOrderId().trim();
+        Payment payment = paymentRepository.findLockedByGatewayOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment order not found: " + orderId));
 
         if (!payment.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("You do not have permission to verify this payment order.");
@@ -135,6 +153,19 @@ public class PaymentCheckoutService {
 
         if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.CAPTURED) {
             throw new DuplicateResourceException("This payment order has already been verified and processed.");
+        }
+        if (payment.getStatus() == PaymentStatus.CANCELLED || payment.getStatus() == PaymentStatus.REFUNDED) {
+            throw new BadRequestException(
+                    "Payment order in status " + payment.getStatus() + " cannot be verified. Create a new order.");
+        }
+
+        Subscription targetSubscription = payment.getSubscription();
+        if (targetSubscription.getStatus() == SubscriptionStatus.ACTIVE) {
+            throw new DuplicateResourceException("This subscription is already active and paid.");
+        }
+        if (targetSubscription.getStatus() != SubscriptionStatus.PENDING) {
+            throw new BadRequestException(
+                    "Subscription must be in PENDING state before verifying payment.");
         }
 
         String paymentId = request.getGatewayPaymentId().trim();
@@ -146,10 +177,14 @@ public class PaymentCheckoutService {
             throw new BadRequestException("Unsupported payment currency: " + payment.getCurrency());
         }
 
+        if (!payment.getPlan().isActive()) {
+            throw new BadRequestException("Pricing plan for this order is no longer active.");
+        }
+
         int expectedAmount = planService.calculateAmountInr(
                 payment.getPlan(),
                 payment.getBillingCycle().name());
-        if (!Integer.valueOf(expectedAmount).equals(payment.getAmountInr()) || expectedAmount <= 0) {
+        if (payment.getAmountInr() == null || expectedAmount <= 0 || !Integer.valueOf(expectedAmount).equals(payment.getAmountInr())) {
             throw new BadRequestException("Order amount mismatch against current plan pricing.");
         }
 
@@ -163,6 +198,7 @@ public class PaymentCheckoutService {
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFailureReason("Invalid payment signature verification failed");
             paymentRepository.save(payment);
+            log.warn("Payment signature mismatch for order={} user={}", orderId, user.getId());
             throw new BadRequestException("Invalid payment signature. Subscription remains inactive.");
         }
 
@@ -177,12 +213,22 @@ public class PaymentCheckoutService {
         payment.setPaidAt(Instant.now());
 
         Payment savedPayment = paymentRepository.save(payment);
+        cancelOpenOrdersForSubscription(
+                targetSubscription.getId(),
+                savedPayment.getId(),
+                "Superseded after verified payment " + paymentId);
 
         Subscription activatedSub = subscriptionService.activateSubscriptionAfterPayment(
-                payment.getSubscription(),
+                targetSubscription,
                 "Activated after verified payment (" + paymentId + ")");
 
         Invoice invoice = invoiceService.createInvoiceForVerifiedPayment(savedPayment);
+        log.info(
+                "Verified payment {} for order={} subscription={} invoice={}",
+                paymentId,
+                orderId,
+                activatedSub.getId(),
+                invoice.getInvoiceNumber());
 
         return new PaymentVerificationResponse(
                 PaymentResponse.from(savedPayment),
@@ -193,9 +239,9 @@ public class PaymentCheckoutService {
     @Transactional
     public PaymentResponse recordPaymentFailure(String email, PaymentFailureRequest request) {
         User user = userService.getByEmailOrThrow(email);
-        Payment payment = paymentRepository.findByGatewayOrderId(request.getGatewayOrderId().trim())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Payment order not found: " + request.getGatewayOrderId()));
+        String orderId = request.getGatewayOrderId().trim();
+        Payment payment = paymentRepository.findLockedByGatewayOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment order not found: " + orderId));
 
         if (!payment.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("You do not have permission to update this payment order.");
@@ -204,14 +250,32 @@ public class PaymentCheckoutService {
         if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.CAPTURED) {
             throw new DuplicateResourceException("Verified successful payments cannot be marked as failed.");
         }
+        if (payment.getStatus() == PaymentStatus.REFUNDED) {
+            throw new BadRequestException("Refunded payments cannot be updated as failed.");
+        }
 
-        payment.setStatus(request.isCancelled() ? PaymentStatus.CANCELLED : PaymentStatus.FAILED);
+        PaymentStatus nextStatus = request.isCancelled() ? PaymentStatus.CANCELLED : PaymentStatus.FAILED;
+        payment.setStatus(nextStatus);
         payment.setFailureReason(
                 request.getReason() != null && !request.getReason().isBlank()
                         ? request.getReason().trim()
                         : (request.isCancelled() ? "Checkout cancelled by user" : "Payment failed at gateway"));
 
-        return PaymentResponse.from(paymentRepository.save(payment));
+        Payment saved = paymentRepository.save(payment);
+        log.info("Recorded {} for payment order={} user={}", nextStatus, orderId, user.getId());
+        return PaymentResponse.from(saved);
+    }
+
+    private void cancelOpenOrdersForSubscription(Long subscriptionId, Long keepPaymentId, String reason) {
+        List<Payment> openOrders =
+                paymentRepository.findBySubscriptionIdAndStatusIn(subscriptionId, OPEN_PAYMENT_STATUSES);
+        for (Payment stale : openOrders) {
+            if (keepPaymentId == null || !stale.getId().equals(keepPaymentId)) {
+                stale.setStatus(PaymentStatus.CANCELLED);
+                stale.setFailureReason(reason);
+                paymentRepository.save(stale);
+            }
+        }
     }
 
     private Subscription resolveTargetSubscription(String email, CreatePaymentOrderRequest request) {

@@ -47,3 +47,4 @@ public class VerifyPaymentRequest {
         this.paymentMethod = paymentMethod;
     }
 }
+

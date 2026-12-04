@@ -43,3 +43,4 @@ public class PaymentVerificationResponse {
         this.invoice = invoice;
     }
 }
+

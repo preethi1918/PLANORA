@@ -7,12 +7,15 @@ import com.razorpay.RazorpayException;
 import com.razorpay.Utils;
 import java.util.UUID;
 import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
 
+    private static final Logger log = LoggerFactory.getLogger(DefaultRazorpayGatewayClient.class);
     private static final String MODE_RAZORPAY_TEST = "RAZORPAY_TEST";
     private static final String MODE_SANDBOX_SIMULATOR = "SANDBOX_SIMULATOR";
 
@@ -35,12 +38,29 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
             String currency,
             String receipt,
             String planCode) {
+        if (amountPaise <= 0) {
+            throw new BadRequestException("Payment amount must be greater than zero.");
+        }
+        if (currency == null || !"INR".equalsIgnoreCase(currency.trim())) {
+            throw new BadRequestException("Only INR currency is supported for Planora test payments.");
+        }
         boolean hasKeyId = !keyId.isEmpty();
         boolean hasKeySecret = !keySecret.isEmpty();
 
         if (hasKeyId && keyId.startsWith("rzp_live_")) {
+            log.warn("Blocked Razorpay live key usage attempt during test-mode order creation");
             throw new BadRequestException(
                     "Live Razorpay keys are blocked in this environment. Configure rzp_test_* test keys only.");
+        }
+
+        if (hasKeyId && !hasKeyIdValidPrefix(keyId)) {
+            throw new BadRequestException(
+                    "Invalid Razorpay key ID format. Expected rzp_test_* test credentials.");
+        }
+
+        if (hasKeyId && !hasKeySecret) {
+            throw new BadRequestException(
+                    "RAZORPAY_KEY_SECRET must be configured alongside RAZORPAY_KEY_ID.");
         }
 
         if (hasKeyId && hasKeySecret) {
@@ -48,7 +68,7 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
                 RazorpayClient client = new RazorpayClient(keyId, keySecret);
                 JSONObject request = new JSONObject();
                 request.put("amount", amountPaise);
-                request.put("currency", currency);
+                request.put("currency", currency.trim().toUpperCase());
                 request.put("receipt", receipt);
                 JSONObject notes = new JSONObject();
                 notes.put("planCode", planCode);
@@ -57,6 +77,7 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
 
                 Order order = client.orders.create(request);
                 String orderId = order.get("id");
+                log.info("Created Razorpay test order {} for plan {}", orderId, planCode);
                 return new GatewayOrderResult(
                         orderId,
                         keyId,
@@ -65,6 +86,7 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
                         null,
                         null);
             } catch (RazorpayException ex) {
+                log.error("Razorpay test order creation failed for plan {}: {}", planCode, ex.getMessage());
                 throw new BadRequestException("Failed to create Razorpay test order: " + ex.getMessage());
             }
         }
@@ -72,6 +94,7 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
         String simOrderId = "order_sim_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
         String simPaymentId = "pay_sim_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
         String simSignature = computeHmac(simOrderId + "|" + simPaymentId, simulatorSecret);
+        log.info("Created sandbox simulator order {} for plan {}", simOrderId, planCode);
 
         return new GatewayOrderResult(
                 simOrderId,
@@ -88,22 +111,29 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
             String paymentId,
             String signature,
             String providerMode) {
-        if (orderId == null || paymentId == null || signature == null) {
+        if (orderId == null || orderId.isBlank() || paymentId == null || paymentId.isBlank()
+                || signature == null || signature.isBlank()) {
             return false;
         }
         String activeSecret = MODE_RAZORPAY_TEST.equals(providerMode) ? keySecret : simulatorSecret;
         if (activeSecret == null || activeSecret.isBlank()) {
+            log.warn("Signature verification aborted for order {} because active secret is missing", orderId);
             return false;
         }
         try {
             JSONObject options = new JSONObject();
-            options.put("razorpay_order_id", orderId);
-            options.put("razorpay_payment_id", paymentId);
-            options.put("razorpay_signature", signature);
+            options.put("razorpay_order_id", orderId.trim());
+            options.put("razorpay_payment_id", paymentId.trim());
+            options.put("razorpay_signature", signature.trim());
             return Utils.verifyPaymentSignature(options, activeSecret);
         } catch (RazorpayException ex) {
+            log.warn("Razorpay signature verification failed for order {}: {}", orderId, ex.getMessage());
             return false;
         }
+    }
+
+    private boolean hasKeyIdValidPrefix(String candidateKeyId) {
+        return candidateKeyId.startsWith("rzp_test_");
     }
 
     private String computeHmac(String payload, String secret) {
@@ -114,3 +144,4 @@ public class DefaultRazorpayGatewayClient implements RazorpayGatewayClient {
         }
     }
 }
+

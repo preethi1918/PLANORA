@@ -198,6 +198,120 @@ class PaymentCheckoutIntegrationTest {
 
         assertThat(subscriptionRepository.findById(subscriptionId).orElseThrow().getStatus())
                 .isEqualTo(SubscriptionStatus.PENDING);
+
+        // Cancelled order must never verify successfully later
+        mockMvc.perform(post("/api/payments/verify")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "gatewayOrderId", gatewayOrderId,
+                                "gatewayPaymentId", "pay_after_cancel_1",
+                                "gatewaySignature", orderData.path("sandboxSignature").asText()))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void paymentReliability_supersedesStaleOrdersPreventsReplayAndValidatesAmountAndGatewayConfig() throws Exception {
+        DefaultRazorpayGatewayClient missingSecret = new DefaultRazorpayGatewayClient("rzp_test_only", "", "sim");
+        assertThatThrownBy(() -> missingSecret.createOrder(79900, "INR", "rcpt_2", "PROFESSIONAL"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("RAZORPAY_KEY_SECRET");
+
+        DefaultRazorpayGatewayClient badCurrency = new DefaultRazorpayGatewayClient("", "", "sim");
+        assertThatThrownBy(() -> badCurrency.createOrder(79900, "USD", "rcpt_3", "PROFESSIONAL"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Only INR currency");
+
+        String token = registerAndGetToken("Dev Reliability", "dev.reliability@planora.in");
+        Plan pro = planRepository.findByCodeIgnoreCase("PROFESSIONAL").orElseThrow();
+
+        // First checkout order creates a PENDING subscription
+        MvcResult firstOrderRes = mockMvc.perform(post("/api/payments/create-order")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "planId", pro.getId(),
+                                "billingCycle", "MONTHLY"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode firstData = objectMapper.readTree(firstOrderRes.getResponse().getContentAsString()).path("data");
+        String firstOrderId = firstData.path("gatewayOrderId").asText();
+        long subscriptionId = firstData.path("subscriptionId").asLong();
+
+        // Retry checkout on the same PENDING subscription supersedes the first open order
+        MvcResult secondOrderRes = mockMvc.perform(post("/api/payments/create-order")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "subscriptionId", subscriptionId))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode secondData = objectMapper.readTree(secondOrderRes.getResponse().getContentAsString()).path("data");
+        String secondOrderId = secondData.path("gatewayOrderId").asText();
+
+        assertThat(paymentRepository.findByGatewayOrderId(firstOrderId).orElseThrow().getStatus())
+                .isEqualTo(PaymentStatus.CANCELLED);
+
+        // Stale first order cannot be verified
+        mockMvc.perform(post("/api/payments/verify")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "gatewayOrderId", firstOrderId,
+                                "gatewayPaymentId", firstData.path("sandboxPaymentId").asText(),
+                                "gatewaySignature", firstData.path("sandboxSignature").asText()))))
+                .andExpect(status().isBadRequest());
+
+        // Corrupting stored order amount blocks verification without activating subscription
+        Payment secondPayment = paymentRepository.findByGatewayOrderId(secondOrderId).orElseThrow();
+        secondPayment.setAmountInr(1);
+        paymentRepository.save(secondPayment);
+
+        mockMvc.perform(post("/api/payments/verify")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "gatewayOrderId", secondOrderId,
+                                "gatewayPaymentId", secondData.path("sandboxPaymentId").asText(),
+                                "gatewaySignature", secondData.path("sandboxSignature").asText()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Order amount mismatch against current plan pricing."));
+
+        // Restore authoritative amount and verify cleanly
+        secondPayment.setAmountInr(799);
+        paymentRepository.save(secondPayment);
+
+        mockMvc.perform(post("/api/payments/verify")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "gatewayOrderId", secondOrderId,
+                                "gatewayPaymentId", secondData.path("sandboxPaymentId").asText(),
+                                "gatewaySignature", secondData.path("sandboxSignature").asText()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.subscription.status").value("ACTIVE"));
+
+        // Replaying same gatewayPaymentId on another user's order fails with 409 Conflict
+        String otherToken = registerAndGetToken("Eve Replay", "eve.replay@planora.in");
+        MvcResult otherOrderRes = mockMvc.perform(post("/api/payments/create-order")
+                        .header("Authorization", "Bearer " + otherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "planId", pro.getId(),
+                                "billingCycle", "MONTHLY"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String otherOrderId = objectMapper.readTree(otherOrderRes.getResponse().getContentAsString())
+                .path("data").path("gatewayOrderId").asText();
+
+        mockMvc.perform(post("/api/payments/verify")
+                        .header("Authorization", "Bearer " + otherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "gatewayOrderId", otherOrderId,
+                                "gatewayPaymentId", secondData.path("sandboxPaymentId").asText(),
+                                "gatewaySignature", "any_sig"))))
+                .andExpect(status().isConflict());
     }
 
     private String registerAndGetToken(String fullName, String email) throws Exception {
@@ -214,3 +328,4 @@ class PaymentCheckoutIntegrationTest {
         return root.path("data").path("token").asText();
     }
 }
+

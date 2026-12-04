@@ -658,3 +658,41 @@ svg {
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* Plan Ribbons & Professional Highlight */
+.plan-ribbon {
+  position: absolute;
+  top: -12px;
+  left: var(--space-8);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.plan-ribbon--popular {
+  background-color: var(--accent-lime);
+  color: var(--navy-950);
+  border: 1px solid rgba(17, 28, 51, 0.14);
+  box-shadow: var(--shadow-xs);
+}
+
+.pricing-card--professional.is-featured {
+  border-color: var(--navy-900);
+  box-shadow: var(--shadow-featured);
+  background-color: var(--bg-surface);
+}
+
+.pricing-card--professional.is-featured::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background-color: var(--accent-lime);
+}

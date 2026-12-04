@@ -2,10 +2,12 @@ package com.planora.dto.subscription;
 
 import com.planora.entity.BillingCycle;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public class CreateSubscriptionRequest {
 
     @NotNull(message = "Plan ID is required")
+    @Positive(message = "Plan ID must be a positive number")
     private Long planId;
 
     @NotNull(message = "Billing cycle is required")

@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,7 +58,7 @@ public class SubscriptionService {
         if (existingActive.isPresent()) {
             Subscription active = existingActive.get();
             if (active.getPlan().getId().equals(plan.getId())
-                    && active.getBillingCycle() == request.getBillingCycle()) {
+                    && (active.getBillingCycle() == request.getBillingCycle() || active.getAmountInr() == 0)) {
                 throw new DuplicateResourceException(
                         "You already have an active subscription on this plan and billing cycle.");
             }
@@ -184,7 +185,8 @@ public class SubscriptionService {
         int targetMonthly = targetPlan.getMonthlyPriceInr();
         boolean samePlanAnnualUpgrade = targetPlan.getId().equals(current.getPlan().getId())
                 && current.getBillingCycle() == BillingCycle.MONTHLY
-                && request.getBillingCycle() == BillingCycle.YEARLY;
+                && request.getBillingCycle() == BillingCycle.YEARLY
+                && targetMonthly > 0;
 
         if (targetMonthly <= currentMonthly && !samePlanAnnualUpgrade) {
             throw new BadRequestException("Target plan must be a higher tier or an annual upgrade.");
@@ -229,6 +231,7 @@ public class SubscriptionService {
 
         String fromCode = current.getPlan().getCode();
         int newAmount = planService.calculateAmountInr(targetPlan, request.getBillingCycle().name());
+        Instant now = Instant.now();
 
         current.setPlan(targetPlan);
         current.setBillingCycle(request.getBillingCycle());
@@ -236,6 +239,9 @@ public class SubscriptionService {
         current.setAutoRenew(newAmount > 0);
         if (newAmount == 0) {
             current.setNextBillingDate(null);
+        } else {
+            current.setEndDate(calculateEndDate(now, request.getBillingCycle()));
+            current.setNextBillingDate(current.getEndDate());
         }
 
         Subscription saved = subscriptionRepository.save(current);
@@ -270,11 +276,14 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public Subscription getOwnedSubscriptionOrThrow(String email, Long subscriptionId) {
+        if (subscriptionId == null || subscriptionId <= 0) {
+            throw new BadRequestException("Subscription ID must be a positive number.");
+        }
         User user = userService.getByEmailOrThrow(email);
         Subscription sub = subscriptionRepository.findById(subscriptionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found with id: " + subscriptionId));
         if (!sub.getUser().getId().equals(user.getId())) {
-            throw new ResourceNotFoundException("Subscription not found for current user.");
+            throw new AccessDeniedException("You do not have permission to access this subscription.");
         }
         return sub;
     }

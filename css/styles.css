@@ -696,3 +696,14 @@ svg {
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background-color: var(--accent-lime);
 }
+
+.plan-ribbon--value {
+  background-color: var(--navy-900);
+  color: var(--text-on-dark);
+  border: 1px solid var(--navy-950);
+  box-shadow: var(--shadow-xs);
+}
+
+.pricing-card--business {
+  border-color: var(--border-default);
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import PricingSection from '../components/pricing/PricingSection.jsx';
+import PricingComparisonTable from '../components/pricing/PricingComparisonTable.jsx';
 import { DEFAULT_PLANS } from '../utils/pricing.js';
 
 export default function PricingPage() {
@@ -35,6 +36,8 @@ export default function PricingPage() {
         billingCycle={billingCycle}
         onBillingCycleChange={setBillingCycle}
       />
+
+      <PricingComparisonTable plans={DEFAULT_PLANS} billingCycle={billingCycle} />
     </>
   );
 }

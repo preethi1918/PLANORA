@@ -3,6 +3,7 @@ import PublicLayout from './layouts/PublicLayout.jsx';
 import ScrollToTop from './components/navigation/ScrollToTop.jsx';
 import HomePage from './pages/HomePage.jsx';
 import FeaturesPage from './pages/FeaturesPage.jsx';
+import PricingPage from './pages/PricingPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import FaqPage from './pages/FaqPage.jsx';
@@ -26,15 +27,7 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/features" element={<FeaturesPage />} />
-          <Route
-            path="/pricing"
-            element={
-              <RoutePlaceholder
-                title="Simple, predictable pricing"
-                subtitle="Starter, Professional, and Business plans with monthly and yearly billing."
-              />
-            }
-          />
+          <Route path="/pricing" element={<PricingPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/faq" element={<FaqPage />} />

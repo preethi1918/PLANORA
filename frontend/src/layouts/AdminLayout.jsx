@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -15,6 +16,7 @@ import { useAuth } from '../hooks/useAuth.js';
 const ADMIN_NAV_ITEMS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Users', icon: Users },
+  { to: '/admin/plans', label: 'Plans & Analytics', icon: BarChart3 },
 ];
 
 export default function AdminLayout() {

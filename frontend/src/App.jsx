@@ -15,6 +15,7 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import DashboardOverviewPage from './pages/dashboard/DashboardOverviewPage.jsx';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
 import AdminUsersPage from './pages/admin/AdminUsersPage.jsx';
+import AdminPlansAnalyticsPage from './pages/admin/AdminPlansAnalyticsPage.jsx';
 import MySubscriptionPage from './pages/dashboard/MySubscriptionPage.jsx';
 import BillingHistoryPage from './pages/dashboard/BillingHistoryPage.jsx';
 import InvoicesPage from './pages/dashboard/InvoicesPage.jsx';
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="users" element={<AdminUsersPage />} />
+            <Route path="plans" element={<AdminPlansAnalyticsPage />} />
           </Route>
         </Route>
 

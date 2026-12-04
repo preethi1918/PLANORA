@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import Alert from '../components/ui/Alert.jsx';
 import BrandMark from '../components/ui/BrandMark.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 
 export default function LoginPage({ onLoginSubmit }) {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated, isAdmin, loading, login } = useAuth();
+
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -14,6 +19,12 @@ export default function LoginPage({ onLoginSubmit }) {
 
   const selectedPlan = searchParams.get('plan');
   const selectedCycle = searchParams.get('cycle');
+  const fromPath = location.state?.from?.pathname;
+
+  if (!loading && isAuthenticated && !onLoginSubmit) {
+    const defaultTarget = isAdmin ? '/admin' : '/dashboard';
+    return <Navigate to={fromPath || defaultTarget} replace />;
+  }
 
   const validate = () => {
     const next = {};
@@ -32,18 +43,34 @@ export default function LoginPage({ onLoginSubmit }) {
     setServerError('');
     if (!validate()) return;
 
-    if (!onLoginSubmit) {
-      setServerError('Authentication service is initializing. Connect backend API to sign in.');
-      return;
-    }
+    const payload = {
+      email: form.email.trim().toLowerCase(),
+      password: form.password,
+    };
 
     setSubmitting(true);
     try {
-      await onLoginSubmit({
-        email: form.email.trim().toLowerCase(),
-        password: form.password,
-      });
+      if (onLoginSubmit) {
+        await onLoginSubmit(payload);
+        return;
+      }
+
+      const authData = await login(payload);
+      const loggedInAdmin = authData?.user?.role === 'ADMIN';
+      const target =
+        fromPath ||
+        (selectedPlan
+          ? `/pricing?plan=${encodeURIComponent(selectedPlan)}&cycle=${encodeURIComponent(
+              selectedCycle || 'MONTHLY'
+            )}`
+          : loggedInAdmin
+            ? '/admin'
+            : '/dashboard');
+      navigate(target, { replace: true });
     } catch (err) {
+      if (err.fieldErrors && typeof err.fieldErrors === 'object') {
+        setErrors((prev) => ({ ...prev, ...err.fieldErrors }));
+      }
       setServerError(err.message || 'Invalid email or password.');
     } finally {
       setSubmitting(false);

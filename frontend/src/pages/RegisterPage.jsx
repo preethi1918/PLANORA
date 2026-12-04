@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import Alert from '../components/ui/Alert.jsx';
 import BrandMark from '../components/ui/BrandMark.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 
 export default function RegisterPage({ onRegisterSubmit }) {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { isAuthenticated, loading, register } = useAuth();
+
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -19,6 +23,10 @@ export default function RegisterPage({ onRegisterSubmit }) {
 
   const selectedPlan = searchParams.get('plan');
   const selectedCycle = searchParams.get('cycle');
+
+  if (!loading && isAuthenticated && !onRegisterSubmit) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const validate = () => {
     const next = {};
@@ -43,20 +51,31 @@ export default function RegisterPage({ onRegisterSubmit }) {
     setServerError('');
     if (!validate()) return;
 
-    if (!onRegisterSubmit) {
-      setServerError('Registration service is initializing. Connect backend API to create your account.');
-      return;
-    }
+    const payload = {
+      fullName: form.fullName.trim(),
+      email: form.email.trim().toLowerCase(),
+      password: form.password,
+      confirmPassword: form.confirmPassword,
+    };
 
     setSubmitting(true);
     try {
-      await onRegisterSubmit({
-        fullName: form.fullName.trim(),
-        email: form.email.trim().toLowerCase(),
-        password: form.password,
-        confirmPassword: form.confirmPassword,
-      });
+      if (onRegisterSubmit) {
+        await onRegisterSubmit(payload);
+        return;
+      }
+
+      await register(payload);
+      const target = selectedPlan
+        ? `/pricing?plan=${encodeURIComponent(selectedPlan)}&cycle=${encodeURIComponent(
+            selectedCycle || 'MONTHLY'
+          )}`
+        : '/dashboard';
+      navigate(target, { replace: true });
     } catch (err) {
+      if (err.fieldErrors && typeof err.fieldErrors === 'object') {
+        setErrors((prev) => ({ ...prev, ...err.fieldErrors }));
+      }
       setServerError(err.message || 'Unable to complete registration.');
     } finally {
       setSubmitting(false);

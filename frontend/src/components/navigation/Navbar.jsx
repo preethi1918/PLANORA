@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, LogOut, Shield } from 'lucide-react';
 import BrandMark from '../ui/BrandMark.jsx';
+import { useAuth } from '../../hooks/useAuth.js';
 
 const PUBLIC_NAV_ITEMS = [
   { to: '/features', label: 'Features' },
@@ -13,10 +15,17 @@ const PUBLIC_NAV_ITEMS = [
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated, isAdmin, user, logout } = useAuth();
 
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
 
   const navLinkClass = ({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`.trim();
   const mobileNavLinkClass = ({ isActive }) =>
@@ -43,12 +52,38 @@ export default function Navbar() {
         </nav>
 
         <div className="header-actions">
-          <Link to="/login" className="btn btn-ghost nav-signin">
-            Sign in
-          </Link>
-          <Link to="/pricing" className="btn btn-primary nav-cta">
-            Get started
-          </Link>
+          {isAuthenticated ? (
+            <>
+              {isAdmin && (
+                <Link to="/admin" className="btn btn-ghost nav-admin">
+                  <Shield size={15} />
+                  Admin
+                </Link>
+              )}
+              <Link to="/dashboard" className="btn btn-secondary nav-dashboard">
+                <LayoutDashboard size={15} />
+                Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="btn btn-primary nav-logout"
+                aria-label={`Logout ${user?.fullName || ''}`.trim()}
+              >
+                <LogOut size={15} />
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-ghost nav-signin">
+                Login
+              </Link>
+              <Link to="/register" className="btn btn-primary nav-cta">
+                Register
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -93,12 +128,25 @@ export default function Navbar() {
               </ul>
             </nav>
             <div className="mobile-nav-actions">
-              <Link to="/login" className="btn btn-secondary">
-                Sign in
-              </Link>
-              <Link to="/register" className="btn btn-primary">
-                Get started free
-              </Link>
+              {isAuthenticated ? (
+                <>
+                  <Link to="/dashboard" className="btn btn-secondary">
+                    Dashboard
+                  </Link>
+                  <button type="button" onClick={handleLogout} className="btn btn-primary">
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" className="btn btn-secondary">
+                    Login
+                  </Link>
+                  <Link to="/register" className="btn btn-primary">
+                    Register
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

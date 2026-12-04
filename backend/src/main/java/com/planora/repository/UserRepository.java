@@ -1,5 +1,6 @@
 package com.planora.repository;
 
+import com.planora.entity.RoleName;
 import com.planora.entity.User;
 import com.planora.entity.UserStatus;
 import java.util.Optional;
@@ -15,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailIgnoreCase(String email);
 
     long countByStatus(UserStatus status);
+
+    long countByRoles_NameAndStatus(RoleName roleName, UserStatus status);
 
     @Query("""
             SELECT u FROM User u

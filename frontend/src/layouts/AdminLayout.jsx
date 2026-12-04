@@ -5,6 +5,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import BrandMark from '../components/ui/BrandMark.jsx';
@@ -13,6 +14,7 @@ import { useAuth } from '../hooks/useAuth.js';
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/users', label: 'Users', icon: Users },
 ];
 
 export default function AdminLayout() {

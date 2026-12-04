@@ -93,3 +93,42 @@ export function formatInr(amount) {
   const numeric = Number(amount || 0);
   return `₹${numeric.toLocaleString('en-IN')}`;
 }
+
+export function calculateAnnualSavings(plan) {
+  if (!plan || !plan.monthlyPriceInr) return 0;
+  const fullYearAtMonthlyRate = Number(plan.monthlyPriceInr) * 12;
+  const yearlyTotal = Number(plan.yearlyTotalInr ?? Number(plan.yearlyMonthlyEquivalentInr || 0) * 12);
+  return Math.max(0, fullYearAtMonthlyRate - yearlyTotal);
+}
+
+export function calculateSavingsPercentage(plan) {
+  if (!plan || !plan.monthlyPriceInr) return 0;
+  const fullYear = Number(plan.monthlyPriceInr) * 12;
+  if (fullYear <= 0) return 0;
+  const savings = calculateAnnualSavings(plan);
+  return Math.round((savings / fullYear) * 100);
+}
+
+export function getCheckoutSummary(plan, billingCycle = 'MONTHLY') {
+  const isYearly = billingCycle === 'YEARLY';
+  const monthlyPrice = Number(plan?.monthlyPriceInr || 0);
+  const yearlyEquivalent = Number(plan?.yearlyMonthlyEquivalentInr || 0);
+  const yearlyTotal = Number(plan?.yearlyTotalInr ?? yearlyEquivalent * 12);
+  const totalPayableInr = isYearly ? yearlyTotal : monthlyPrice;
+  const annualSavingsInr = calculateAnnualSavings(plan);
+  const savingsPercent = calculateSavingsPercentage(plan);
+
+  return {
+    billingCycle: isYearly ? 'YEARLY' : 'MONTHLY',
+    monthlyEquivalentInr: isYearly ? yearlyEquivalent : monthlyPrice,
+    totalPayableInr,
+    annualSavingsInr,
+    savingsPercent,
+    billingLabel:
+      totalPayableInr === 0
+        ? 'Free forever'
+        : isYearly
+          ? `${formatInr(totalPayableInr)} billed annually`
+          : `${formatInr(totalPayableInr)} billed monthly`,
+  };
+}

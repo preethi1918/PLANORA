@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import PricingSection from '../components/pricing/PricingSection.jsx';
 import { DEFAULT_PLANS } from '../utils/pricing.js';
 
 export default function PricingPage() {
+  const [billingCycle, setBillingCycle] = useState('MONTHLY');
+
   return (
     <>
       <section className="hero-section" id="hero" aria-labelledby="hero-heading">
@@ -27,7 +30,11 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <PricingSection plans={DEFAULT_PLANS} billingCycle="MONTHLY" />
+      <PricingSection
+        plans={DEFAULT_PLANS}
+        billingCycle={billingCycle}
+        onBillingCycleChange={setBillingCycle}
+      />
     </>
   );
 }

@@ -1,4 +1,9 @@
-import { formatInr } from '../../utils/pricing.js';
+import {
+  calculateAnnualSavings,
+  calculateSavingsPercentage,
+  formatInr,
+  getCheckoutSummary,
+} from '../../utils/pricing.js';
 
 function CheckIcon() {
   return (
@@ -22,13 +27,14 @@ export default function PricingCard({
   isLoading = false,
 }) {
   const codeLower = (plan.code || '').toLowerCase();
-  const isStarter = codeLower === 'starter';
+  const isStarter = Number(plan.monthlyPriceInr) === 0;
   const isPro = codeLower === 'professional';
   const isBusiness = codeLower === 'business';
   const isYearly = billingCycle === 'YEARLY';
 
-  const displayMonthlyPrice = isYearly ? plan.yearlyMonthlyEquivalentInr : plan.monthlyPriceInr;
-
+  const summary = getCheckoutSummary(plan, billingCycle);
+  const annualSavings = calculateAnnualSavings(plan);
+  const savingsPercent = calculateSavingsPercentage(plan);
   const buttonVariant = isPro ? 'btn-accent' : isStarter ? 'btn-secondary' : 'btn-primary';
 
   return (
@@ -57,7 +63,7 @@ export default function PricingCard({
       <div className="plan-price-block">
         <div className="plan-price-row">
           <span className="plan-price" data-testid={`price-${codeLower}`}>
-            {formatInr(displayMonthlyPrice)}
+            {formatInr(summary.monthlyEquivalentInr)}
           </span>
           <span className="plan-period">per month</span>
         </div>
@@ -65,11 +71,20 @@ export default function PricingCard({
         {isStarter ? (
           <p className="plan-billing-note">Free forever. No credit card required.</p>
         ) : (
-          <p className="plan-billing-note">
-            {isYearly
-              ? `Billed annually at ${formatInr(plan.yearlyTotalInr)}/year`
-              : `Billed monthly · ${formatInr(plan.yearlyMonthlyEquivalentInr)}/mo on annual billing`}
-          </p>
+          <>
+            <p className="plan-billing-note" data-testid={`billing-note-${codeLower}`}>
+              {isYearly
+                ? `Total due: ${formatInr(plan.yearlyTotalInr)} billed annually`
+                : `Billed monthly · ${formatInr(plan.yearlyMonthlyEquivalentInr)}/mo (${formatInr(plan.yearlyTotalInr)}/yr) on annual billing`}
+            </p>
+            {annualSavings > 0 && (
+              <p className="plan-savings-note" data-testid={`savings-${codeLower}`}>
+                {isYearly
+                  ? `You save ${formatInr(annualSavings)}/year (${savingsPercent}% off)`
+                  : `Save ${formatInr(annualSavings)}/year (${savingsPercent}%) with yearly billing`}
+              </p>
+            )}
+          </>
         )}
       </div>
 

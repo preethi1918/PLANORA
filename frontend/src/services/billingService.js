@@ -1,6 +1,35 @@
 import apiClient from './api.js';
 
 export const billingService = {
+  async createPaymentOrder({ subscriptionId, planId, billingCycle }) {
+    const payload = {};
+    if (subscriptionId) payload.subscriptionId = subscriptionId;
+    if (planId) payload.planId = planId;
+    if (billingCycle) payload.billingCycle = billingCycle;
+
+    const response = await apiClient.post('/payments/create-order', payload);
+    return response.data?.data;
+  },
+
+  async verifyPayment({ gatewayOrderId, gatewayPaymentId, gatewaySignature, paymentMethod }) {
+    const response = await apiClient.post('/payments/verify', {
+      gatewayOrderId,
+      gatewayPaymentId,
+      gatewaySignature,
+      paymentMethod,
+    });
+    return response.data?.data;
+  },
+
+  async recordPaymentFailure({ gatewayOrderId, reason, cancelled = false }) {
+    const response = await apiClient.post('/payments/fail', {
+      gatewayOrderId,
+      reason,
+      cancelled,
+    });
+    return response.data?.data;
+  },
+
   async getMyPayments({ status, from, to } = {}) {
     const params = {};
     if (status && status !== 'ALL') params.status = status;

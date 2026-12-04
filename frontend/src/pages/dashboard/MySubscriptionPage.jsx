@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Eye, History, Layers, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, CreditCard, Eye, History, Layers, RefreshCw } from 'lucide-react';
 import { subscriptionService } from '../../services/subscriptionService.js';
 import { planService } from '../../services/planService.js';
 import { formatInr } from '../../utils/pricing.js';
@@ -10,6 +10,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import SubscriptionDetailsModal from '../../components/dashboard/SubscriptionDetailsModal.jsx';
+import CheckoutModal from '../../components/payment/CheckoutModal.jsx';
 
 const STATUS_FILTERS = ['ALL', 'ACTIVE', 'PENDING', 'CANCELLED', 'EXPIRED'];
 
@@ -32,8 +33,13 @@ export default function MySubscriptionPage() {
   // Cancellation confirmation dialog state
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  // Razorpay checkout modal state
+  const [checkoutTarget, setCheckoutTarget] = useState(null);
+
+  const loadData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError('');
     try {
       const [subData, planList] = await Promise.all([
@@ -45,7 +51,9 @@ export default function MySubscriptionPage() {
     } catch (err) {
       setError(err.message || 'Unable to load subscription details.');
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -95,36 +103,41 @@ export default function MySubscriptionPage() {
   };
 
   const handlePlanChange = async (targetPlan) => {
-    setActionLoading(true);
     setFeedback(null);
+
+    if (!activeSub) {
+      if (targetPlan.monthlyPriceInr === 0) {
+        await handleActivateStarter(targetPlan);
+        return;
+      }
+      setCheckoutTarget({
+        plan: targetPlan,
+        billingCycle,
+        subscriptionId: null,
+      });
+      return;
+    }
+
+    const isUpgrade =
+      targetPlan.monthlyPriceInr > activeSub.plan.monthlyPriceInr ||
+      (targetPlan.id === activeSub.plan.id &&
+        activeSub.billingCycle === 'MONTHLY' &&
+        billingCycle === 'YEARLY' &&
+        targetPlan.monthlyPriceInr > 0);
+
+    setActionLoading(true);
     try {
-      if (!activeSub) {
-        const created = await subscriptionService.createSubscription({
-          planId: targetPlan.id,
-          billingCycle,
-        });
-        setFeedback({
-          tone: created.status === 'ACTIVE' ? 'success' : 'info',
-          message:
-            created.status === 'ACTIVE'
-              ? `${targetPlan.name} plan activated.`
-              : `Order #${created.id} created in PENDING status. Paid plans activate only after verified payment.`,
-        });
-      } else if (
-        targetPlan.monthlyPriceInr > activeSub.plan.monthlyPriceInr ||
-        (targetPlan.id === activeSub.plan.id &&
-          activeSub.billingCycle === 'MONTHLY' &&
-          billingCycle === 'YEARLY' &&
-          targetPlan.monthlyPriceInr > 0)
-      ) {
-        const upgraded = await subscriptionService.upgradeSubscription(activeSub.id, {
+      if (isUpgrade) {
+        const pendingUpgrade = await subscriptionService.upgradeSubscription(activeSub.id, {
           targetPlanId: targetPlan.id,
           billingCycle,
         });
-        setFeedback({
-          tone: 'info',
-          message: `Upgrade order #${upgraded.id} (${targetPlan.name}) created in PENDING status awaiting payment verification.`,
+        setCheckoutTarget({
+          plan: targetPlan,
+          billingCycle,
+          subscriptionId: pendingUpgrade.id,
         });
+        await loadData({ silent: true });
       } else {
         await subscriptionService.downgradeSubscription(activeSub.id, {
           targetPlanId: targetPlan.id,
@@ -134,13 +147,21 @@ export default function MySubscriptionPage() {
           tone: 'success',
           message: `Subscription downgraded to ${targetPlan.name}.`,
         });
+        await loadData();
       }
-      await loadData();
     } catch (err) {
       setFeedback({ tone: 'error', message: err.message });
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const handleCheckoutSuccess = async (result) => {
+    setFeedback({
+      tone: 'success',
+      message: `Payment verified! ${result?.subscription?.plan?.name || 'Your'} subscription is now ACTIVE (Invoice ${result?.invoice?.invoiceNumber || ''}).`,
+    });
+    await loadData({ silent: true });
   };
 
   const handleConfirmCancel = async () => {
@@ -176,7 +197,7 @@ export default function MySubscriptionPage() {
     return (
       <div className="surface-card p-6 space-y-4">
         <Alert tone="error" title="Failed to load subscriptions" message={error} />
-        <button type="button" onClick={loadData} className="btn btn-secondary btn-sm">
+        <button type="button" onClick={() => loadData()} className="btn btn-secondary btn-sm">
           <RefreshCw size={14} />
           Retry
         </button>
@@ -190,8 +211,8 @@ export default function MySubscriptionPage() {
         <div>
           <h1 className="text-2xl font-bold text-navy-950">Subscription Management</h1>
           <p className="text-sm text-navy-600">
-            View all your subscriptions, inspect plan details, upgrade or downgrade, and track
-            lifecycle history.
+            View all your subscriptions, inspect plan details, upgrade or downgrade, and complete
+            verified test payments.
           </p>
         </div>
         <Link to="/pricing" className="btn btn-secondary btn-sm">
@@ -350,11 +371,7 @@ export default function MySubscriptionPage() {
                     <button
                       type="button"
                       disabled={isCurrent || actionLoading}
-                      onClick={() =>
-                        !activeSub && isStarter
-                          ? handleActivateStarter(plan)
-                          : handlePlanChange(plan)
-                      }
+                      onClick={() => handlePlanChange(plan)}
                       className={`btn btn-sm btn-full ${
                         isCurrent
                           ? 'btn-secondary'
@@ -368,9 +385,9 @@ export default function MySubscriptionPage() {
                         : !activeSub
                           ? isStarter
                             ? 'Activate Starter'
-                            : 'Create Order'
+                            : 'Subscribe & Pay'
                           : isUpgrade
-                            ? 'Upgrade'
+                            ? 'Upgrade & Pay'
                             : 'Downgrade'}
                     </button>
                   </div>
@@ -427,7 +444,7 @@ export default function MySubscriptionPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse min-w-[720px]">
+            <table className="w-full text-left text-sm border-collapse min-w-[740px]">
               <thead>
                 <tr className="border-b border-[rgba(17,28,51,0.1)] text-xs uppercase text-navy-500">
                   <th className="py-2.5 pr-4">Plan</th>
@@ -464,6 +481,22 @@ export default function MySubscriptionPage() {
                     </td>
                     <td className="py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
+                        {sub.status === 'PENDING' && sub.amountInr > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCheckoutTarget({
+                                plan: sub.plan,
+                                billingCycle: sub.billingCycle,
+                                subscriptionId: sub.id,
+                              })
+                            }
+                            className="btn btn-accent btn-sm"
+                          >
+                            <CreditCard size={13} />
+                            Pay Now
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleOpenDetails(sub.id)}
@@ -545,6 +578,15 @@ export default function MySubscriptionPage() {
         loading={actionLoading}
         onConfirm={handleConfirmCancel}
         onCancel={() => setCancelTarget(null)}
+      />
+
+      <CheckoutModal
+        open={Boolean(checkoutTarget)}
+        plan={checkoutTarget?.plan}
+        billingCycle={checkoutTarget?.billingCycle}
+        subscriptionId={checkoutTarget?.subscriptionId}
+        onClose={() => setCheckoutTarget(null)}
+        onSuccess={handleCheckoutSuccess}
       />
     </div>
   );

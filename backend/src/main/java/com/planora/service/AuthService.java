@@ -13,6 +13,7 @@ import com.planora.exception.DuplicateResourceException;
 import com.planora.exception.UnauthorizedException;
 import com.planora.repository.RoleRepository;
 import com.planora.repository.UserRepository;
+import com.planora.security.JwtService;
 import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,14 +25,17 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(
             UserRepository userRepository,
             RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional
@@ -56,7 +60,8 @@ public class AuthService {
         user.getRoles().add(userRole);
 
         User saved = userRepository.save(user);
-        return new AuthResponse(null, 0L, UserProfileResponse.from(saved));
+        String token = jwtService.generateToken(saved);
+        return new AuthResponse(token, jwtService.getExpirationMs(), UserProfileResponse.from(saved));
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +78,8 @@ public class AuthService {
             throw new UnauthorizedException("This account has been suspended. Contact an administrator.");
         }
 
-        return new AuthResponse(null, 0L, UserProfileResponse.from(user));
+        String token = jwtService.generateToken(user);
+        return new AuthResponse(token, jwtService.getExpirationMs(), UserProfileResponse.from(user));
     }
 
     @Transactional(readOnly = true)

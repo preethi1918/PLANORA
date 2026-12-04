@@ -343,3 +343,75 @@ svg {
     display: inline-flex;
   }
 }
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+
+.hero-section {
+  padding-block: var(--space-16) var(--space-10);
+  text-align: center;
+}
+
+.hero-inner {
+  max-width: 740px;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.3125rem 0.875rem;
+  margin-bottom: var(--space-6);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--navy-800);
+  box-shadow: var(--shadow-xs);
+}
+
+.hero-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent-lime);
+}
+
+.hero-title {
+  font-size: var(--text-4xl);
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  margin-bottom: var(--space-5);
+  color: var(--navy-950);
+}
+
+.hero-subtitle {
+  max-width: 610px;
+  margin-inline: auto;
+  margin-bottom: var(--space-8);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.hero-assurance {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.hero-assurance-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: var(--navy-400);
+}

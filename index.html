@@ -14,7 +14,62 @@
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <header class="site-header" id="top">
-    <!-- Navigation bar -->
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Planora home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="5" fill="#111C33"/>
+            <rect x="6.5" y="7" width="6.5" height="4.5" rx="1.25" fill="#84CC16"/>
+            <rect x="6.5" y="13" width="11" height="4" rx="1.25" fill="#FAF8F5"/>
+          </svg>
+        </span>
+        <span class="brand-name">Planora</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="#pricing" class="nav-link">Pricing</a></li>
+          <li><a href="#compare" class="nav-link">Compare plans</a></li>
+          <li><a href="#testimonials" class="nav-link">Customers</a></li>
+          <li><a href="#faq" class="nav-link">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost nav-signin" data-cta="signin">Sign in</button>
+        <a href="#pricing" class="btn btn-primary nav-cta">Get started</a>
+      </div>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        id="menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Open navigation menu"
+      >
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <div class="container mobile-nav-inner">
+        <nav aria-label="Mobile navigation">
+          <ul class="mobile-nav-list">
+            <li><a href="#pricing" class="mobile-nav-link">Pricing</a></li>
+            <li><a href="#compare" class="mobile-nav-link">Compare plans</a></li>
+            <li><a href="#testimonials" class="mobile-nav-link">Customers</a></li>
+            <li><a href="#faq" class="mobile-nav-link">FAQ</a></li>
+          </ul>
+        </nav>
+        <div class="mobile-nav-actions">
+          <button type="button" class="btn btn-secondary" data-cta="signin">Sign in</button>
+          <a href="#pricing" class="btn btn-primary">Get started free</a>
+        </div>
+      </div>
+    </div>
   </header>
 
   <main id="main-content">

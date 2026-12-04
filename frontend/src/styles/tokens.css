@@ -31,6 +31,20 @@
   --accent-lime-border: #c5e384;
   --accent-lime-ink: #365314;
 
+  /* Semantic Status Tokens */
+  --status-success-bg: #ecfdf3;
+  --status-success-border: #abefc6;
+  --status-success-text: #067647;
+  --status-warning-bg: #fffaeb;
+  --status-warning-border: #fedf89;
+  --status-warning-text: #b54708;
+  --status-danger-bg: #fef3f2;
+  --status-danger-border: #fecdca;
+  --status-danger-text: #b42318;
+  --status-info-bg: #f0f9ff;
+  --status-info-border: #b9e6fe;
+  --status-info-text: #026aa2;
+
   /* Hairline Borders */
   --border-subtle: rgba(17, 28, 51, 0.08);
   --border-default: rgba(17, 28, 51, 0.13);

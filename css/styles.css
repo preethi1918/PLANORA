@@ -626,3 +626,35 @@ svg {
   margin-top: 2px;
   color: var(--accent-lime-ink);
 }
+
+/* Starter Plan Refinement */
+.pricing-card--starter {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-subtle);
+}
+
+.pricing-card--starter .plan-price {
+  color: var(--navy-900);
+}
+
+.pricing-card--starter .check-icon {
+  color: var(--navy-500);
+}
+
+.pricing-card--starter .plan-features li {
+  color: var(--text-secondary);
+}
+
+.plan-tier-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

@@ -26,6 +26,19 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     boolean existsByGatewayPaymentId(String gatewayPaymentId);
 
+    long countByStatus(PaymentStatus status);
+
+    long countByStatusIn(Collection<PaymentStatus> statuses);
+
+    @Query("""
+            SELECT COALESCE(SUM(p.amountInr), 0)
+            FROM Payment p
+            WHERE p.status IN (com.planora.entity.PaymentStatus.SUCCESS, com.planora.entity.PaymentStatus.CAPTURED)
+            """)
+    long sumSuccessfulRevenueInr();
+
+    List<Payment> findTop10ByOrderByCreatedAtDesc();
+
     @Query("""
             SELECT p FROM Payment p
             WHERE p.user.id = :userId

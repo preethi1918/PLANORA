@@ -24,6 +24,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     List<Subscription> findByStatus(SubscriptionStatus status);
 
+    List<Subscription> findTop5ByOrderByCreatedAtDesc();
+
     @Query("""
             SELECT s FROM Subscription s
             WHERE (:status IS NULL OR s.status = :status)

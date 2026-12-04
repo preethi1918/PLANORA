@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   CreditCard,
+  FileText,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,7 @@ const SIDEBAR_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/dashboard/subscription', label: 'My Subscription', icon: Layers },
   { to: '/dashboard/billing', label: 'Billing History', icon: CreditCard },
+  { to: '/dashboard/invoices', label: 'Invoices', icon: FileText },
   { to: '/dashboard/profile', label: 'Profile & Security', icon: UserCog },
 ];
 

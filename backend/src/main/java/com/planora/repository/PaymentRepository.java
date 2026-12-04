@@ -1,0 +1,33 @@
+package com.planora.repository;
+
+import com.planora.entity.Payment;
+import com.planora.entity.PaymentStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
+    List<Payment> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    Optional<Payment> findByGatewayOrderId(String gatewayOrderId);
+
+    boolean existsByGatewayPaymentId(String gatewayPaymentId);
+
+    @Query("""
+            SELECT p FROM Payment p
+            WHERE p.user.id = :userId
+              AND (:status IS NULL OR p.status = :status)
+              AND (:fromDate IS NULL OR p.createdAt >= :fromDate)
+              AND (:toDate IS NULL OR p.createdAt <= :toDate)
+            ORDER BY p.createdAt DESC
+            """)
+    List<Payment> findUserPaymentsFiltered(
+            @Param("userId") Long userId,
+            @Param("status") PaymentStatus status,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate);
+}

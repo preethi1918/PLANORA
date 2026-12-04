@@ -15,6 +15,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import DashboardOverviewPage from './pages/dashboard/DashboardOverviewPage.jsx';
 import MySubscriptionPage from './pages/dashboard/MySubscriptionPage.jsx';
 import BillingHistoryPage from './pages/dashboard/BillingHistoryPage.jsx';
+import InvoicesPage from './pages/dashboard/InvoicesPage.jsx';
 import ProfileSettingsPage from './pages/dashboard/ProfileSettingsPage.jsx';
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
             <Route index element={<DashboardOverviewPage />} />
             <Route path="subscription" element={<MySubscriptionPage />} />
             <Route path="billing" element={<BillingHistoryPage />} />
+            <Route path="invoices" element={<InvoicesPage />} />
             <Route path="profile" element={<ProfileSettingsPage />} />
           </Route>
         </Route>

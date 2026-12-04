@@ -114,4 +114,38 @@ describe('Planora Public Pages, Pricing Billing Toggle, and Admin Route Guards',
     renderAt('/admin/plans');
     expect(await screen.findByRole('heading', { name: /welcome, standard member/i })).toBeInTheDocument();
   });
+
+  it('toggles mobile navigation drawer and exposes Admin link in mobile menu for ADMIN users', async () => {
+    const user = userEvent.setup();
+    const adminUser = {
+      id: 1,
+      fullName: 'Planora Platform Admin',
+      email: 'admin@planora.in',
+      role: 'ADMIN',
+      roles: ['ROLE_ADMIN', 'ROLE_USER'],
+      status: 'ACTIVE',
+    };
+    tokenStorage.setToken('admin-jwt');
+    tokenStorage.setUser(adminUser);
+
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({ data: { success: true, data: adminUser } });
+      }
+      if (url === '/plans') {
+        return Promise.resolve({ data: { success: true, data: PLANS } });
+      }
+      return Promise.reject(new Error('Unexpected GET ' + url));
+    });
+
+    renderAt('/pricing');
+
+    const toggleBtn = await screen.findByRole('button', { name: /open navigation menu/i });
+    await user.click(toggleBtn);
+    expect(screen.getByRole('navigation', { name: /mobile navigation/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^admin$/i }).length).toBeGreaterThanOrEqual(2);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('navigation', { name: /mobile navigation/i })).not.toBeInTheDocument();
+  });
 });

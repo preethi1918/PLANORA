@@ -88,6 +88,17 @@ export default function AdminPlansAnalyticsPage() {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    if (!modalOpen || saving) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modalOpen, saving]);
+
   const openCreateModal = () => {
     setEditingPlanId(null);
     setPlanForm(EMPTY_PLAN_FORM);

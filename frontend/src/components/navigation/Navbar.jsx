@@ -22,6 +22,17 @@ export default function Navbar() {
     setMobileOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/');
@@ -130,6 +141,11 @@ export default function Navbar() {
             <div className="mobile-nav-actions">
               {isAuthenticated ? (
                 <>
+                  {isAdmin && (
+                    <Link to="/admin" className="btn btn-secondary">
+                      Admin
+                    </Link>
+                  )}
                   <Link to="/dashboard" className="btn btn-secondary">
                     Dashboard
                   </Link>

@@ -30,6 +30,17 @@ export default function CheckoutModal({
     }
   }, [open]);
 
+  useEffect(() => {
+    if (!open || busy || verifying) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, busy, verifying, onClose]);
+
   if (!open || !plan) return null;
 
   const summary = getCheckoutSummary(plan, billingCycle);
@@ -337,3 +348,4 @@ export default function CheckoutModal({
     </div>
   );
 }
+

@@ -1,7 +1,9 @@
 package com.planora.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -69,6 +71,18 @@ class ErrorHandlingAndIsolationIntegrationTest {
                                 "gatewayOrderId", "order_does_not_exist",
                                 "cancelled", false))))
                 .andExpect(status().isNotFound());
+
+        // Unknown API endpoint -> 404 with security headers (never 500)
+        mockMvc.perform(get("/api/nonexistent-endpoint")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+
+        // Unsupported HTTP method on authenticated endpoint -> 405 Method Not Allowed
+        mockMvc.perform(delete("/api/plans")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isMethodNotAllowed());
     }
 
     private String registerAndGetToken(String fullName, String email) throws Exception {

@@ -515,6 +515,23 @@ svg {
   border: 1px solid var(--border-default);
   background-color: var(--bg-surface);
   box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .pricing-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+  }
+
+  .pricing-card--professional.is-featured:hover {
+    border-color: var(--navy-950);
+    box-shadow: 0 22px 44px -14px rgba(17, 28, 51, 0.18), 0 4px 12px rgba(17, 28, 51, 0.05);
+  }
 }
 
 .pricing-card-header {

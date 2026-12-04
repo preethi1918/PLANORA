@@ -415,3 +415,82 @@ svg {
   border-radius: 50%;
   background-color: var(--navy-400);
 }
+
+/* ==========================================================================
+   Billing Cycle Toggle
+   ========================================================================== */
+
+.pricing-section {
+  padding-block: var(--space-4) var(--space-20);
+}
+
+.billing-toggle-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-10);
+}
+
+.billing-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+.billing-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0.5rem 1.125rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.billing-option:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.billing-option.is-active {
+  background-color: var(--bg-surface);
+  color: var(--navy-950);
+  box-shadow: var(--shadow-sm);
+}
+
+.savings-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-lime-soft);
+  border: 1px solid var(--accent-lime-border);
+  color: var(--accent-lime-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.billing-savings-summary {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.billing-savings-summary strong {
+  color: var(--accent-lime-ink);
+  font-weight: 600;
+}

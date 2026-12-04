@@ -94,7 +94,34 @@
     <section class="pricing-section" id="pricing" aria-labelledby="pricing-heading">
       <div class="container">
         <h2 id="pricing-heading" class="sr-only">Pricing plans</h2>
-        <div class="billing-toggle-bar" id="billing-controls"></div>
+        <div class="billing-toggle-bar" id="billing-controls">
+          <div class="billing-toggle" role="radiogroup" aria-label="Billing cycle">
+            <button
+              type="button"
+              class="billing-option is-active"
+              role="radio"
+              aria-checked="true"
+              data-billing="monthly"
+              id="billing-monthly"
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              class="billing-option"
+              role="radio"
+              aria-checked="false"
+              data-billing="yearly"
+              id="billing-yearly"
+            >
+              <span>Yearly</span>
+              <span class="savings-pill">Save 25%</span>
+            </button>
+          </div>
+          <p class="billing-savings-summary" id="billing-savings-summary" aria-live="polite">
+            Switch to yearly billing to save 25% on Professional and Business plans.
+          </p>
+        </div>
         <div class="pricing-grid" id="pricing-grid"></div>
       </div>
     </section>

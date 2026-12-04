@@ -56,7 +56,7 @@ describe('Planora Frontend Authentication Integration', () => {
     expect(tokenStorage.getToken()).toBeNull();
   });
 
-  it('logs in user, stores JWT token, renders dashboard, and logs out via Navbar', async () => {
+  it('logs in user, stores JWT token, renders dashboard, updates Navbar, and logs out cleanly', async () => {
     const user = userEvent.setup();
     const mockUser = {
       id: 10,
@@ -66,6 +66,18 @@ describe('Planora Frontend Authentication Integration', () => {
       roles: ['ROLE_USER'],
       status: 'ACTIVE',
     };
+
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/subscriptions/my') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { activeSubscription: null, subscriptions: [], history: [] },
+          },
+        });
+      }
+      return Promise.reject(new Error('Unexpected GET ' + url));
+    });
 
     const postSpy = vi.spyOn(apiClient, 'post').mockImplementation((url) => {
       if (url === '/auth/login') {
@@ -95,21 +107,27 @@ describe('Planora Frontend Authentication Integration', () => {
     expect(await screen.findByRole('heading', { name: /welcome, aarav mehta/i })).toBeInTheDocument();
     expect(tokenStorage.getToken()).toBe('jwt-test-token-123');
 
-    const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
+    // Navigate back to public home via brand link to verify public Navbar shows Dashboard and Logout
+    await user.click(screen.getByRole('link', { name: /planora home/i }));
+    const publicHeader = screen.getByRole('banner');
+    expect(within(publicHeader).getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
 
-    await user.click(within(header).getByRole('button', { name: /logout/i }));
+    await user.click(within(publicHeader).getByRole('button', { name: /logout/i }));
 
     await waitFor(() => {
       expect(tokenStorage.getToken()).toBeNull();
     });
     expect(postSpy).toHaveBeenCalledWith('/auth/logout');
-    expect(within(header).getByRole('link', { name: /^login$/i })).toBeInTheDocument();
-    expect(within(header).getByRole('link', { name: /^register$/i })).toBeInTheDocument();
+    expect(within(publicHeader).getByRole('link', { name: /^login$/i })).toBeInTheDocument();
+    expect(within(publicHeader).getByRole('link', { name: /^register$/i })).toBeInTheDocument();
   });
 
   it('validates registration form and registers new user via backend API', async () => {
     const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { success: true, data: { activeSubscription: null, subscriptions: [], history: [] } },
+    });
+
     const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
       data: {
         success: true,
@@ -158,18 +176,28 @@ describe('Planora Frontend Authentication Integration', () => {
 
   it('hydrates authenticated session from /auth/me and restricts /admin to ADMIN role', async () => {
     tokenStorage.setToken('existing-jwt-token');
-    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
-      data: {
-        success: true,
-        data: {
-          id: 12,
-          fullName: 'Regular User',
-          email: 'user@planora.in',
-          role: 'USER',
-          roles: ['ROLE_USER'],
-          status: 'ACTIVE',
-        },
-      },
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              id: 12,
+              fullName: 'Regular User',
+              email: 'user@planora.in',
+              role: 'USER',
+              roles: ['ROLE_USER'],
+              status: 'ACTIVE',
+            },
+          },
+        });
+      }
+      if (url === '/subscriptions/my') {
+        return Promise.resolve({
+          data: { success: true, data: { activeSubscription: null, subscriptions: [], history: [] } },
+        });
+      }
+      return Promise.reject(new Error('Unexpected GET ' + url));
     });
 
     renderApp(['/admin']);

@@ -7,17 +7,8 @@ import PricingPage from './pages/PricingPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import FaqPage from './pages/FaqPage.jsx';
-
-function RoutePlaceholder({ title, subtitle }) {
-  return (
-    <section className="hero-section">
-      <div className="container hero-inner">
-        <h1 className="hero-title">{title}</h1>
-        <p className="hero-subtitle">{subtitle}</p>
-      </div>
-    </section>
-  );
-}
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 
 export default function App() {
   return (
@@ -31,24 +22,8 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/faq" element={<FaqPage />} />
-          <Route
-            path="/login"
-            element={
-              <RoutePlaceholder
-                title="Sign in to Planora"
-                subtitle="Access your workspace subscription and invoices."
-              />
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <RoutePlaceholder
-                title="Create your Planora account"
-                subtitle="Start free in under a minute."
-              />
-            }
-          />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

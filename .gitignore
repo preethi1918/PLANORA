@@ -8,15 +8,38 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+*.iml
 
-# Dependencies & build artifacts
+# Frontend / Node
 node_modules/
+frontend/node_modules/
 dist/
+frontend/dist/
 build/
 coverage/
+frontend/coverage/
+.vite/
 
-# Logs & environment files
-*.log
+# Backend / Java / Maven
+backend/target/
+target/
+*.jar
+*.war
+*.ear
+*.class
+hs_err_pid*
+
+# Environment & secrets (never commit real credentials)
 .env
 .env.local
 .env.*.local
+frontend/.env
+frontend/.env.local
+backend/.env
+*.pem
+*.key
+
+# Logs & local data
+*.log
+logs/
+*.h2.db

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
-import apiClient, { tokenStorage } from '../services/api.js';
+import apiClient, { resolveApiBaseUrl, tokenStorage } from '../services/api.js';
 
 function renderApp(initialEntries = ['/']) {
   return render(
@@ -221,5 +221,16 @@ describe('Planora Frontend Authentication Integration', () => {
     expect(adapterSpy).toHaveBeenCalledTimes(1);
     const requestConfig = adapterSpy.mock.calls[0][0];
     expect(requestConfig.headers.Authorization).toBe('Bearer bearer-check-token');
+  });
+
+  it('normalizes VITE_API_BASE_URL without trailing slashes for Vercel deployments', () => {
+    expect(resolveApiBaseUrl(undefined)).toBe('/api');
+    expect(resolveApiBaseUrl('   ')).toBe('/api');
+    expect(resolveApiBaseUrl('https://planora-api.example.com/api/')).toBe(
+      'https://planora-api.example.com/api'
+    );
+    expect(resolveApiBaseUrl(' https://planora-api.example.com/api/// ')).toBe(
+      'https://planora-api.example.com/api'
+    );
   });
 });

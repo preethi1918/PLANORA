@@ -197,6 +197,34 @@ docker compose down
 
 ---
 
+## Vercel Deployment (Frontend + External Backend & MySQL)
+
+Planora uses a **React + Vite SPA** in `frontend/` and a **Java 17 Spring Boot API + MySQL 8 database** in `backend/`. Vercel hosts the `frontend/` SPA, while the Java backend and MySQL database run on dedicated backend/database hosting (for example Render, Railway, Fly.io, AWS, or Aiven).
+
+### Step 1: Deploy MySQL 8 & Spring Boot Backend First
+1. Provision a managed **MySQL 8** database (for example Railway MySQL, Aiven, or Amazon RDS).
+2. Deploy `./backend` (via Maven or `backend/Dockerfile`) to a Java/Docker host (Render, Railway, Fly.io, etc.) with these environment variables:
+   - `DB_URL` — JDBC connection string for your managed MySQL instance
+   - `DB_USERNAME` / `DB_PASSWORD` — Database credentials
+   - `JWT_SECRET` — Long random 256-bit+ signing key (never use the dev fallback)
+   - `CORS_ALLOWED_ORIGINS` — Your Vercel production and preview origins (e.g. `https://your-app.vercel.app,https://*.vercel.app`)
+   - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` — Optional Razorpay **Test Mode** (`rzp_test_*`) keys (leave unset to use Sandbox Simulator)
+   - `PLANORA_SEED_ADMIN_EMAIL` / `PLANORA_SEED_ADMIN_PASSWORD` — Custom initial admin credentials
+3. Confirm your backend responds `UP` at `https://<your-backend-domain>/api/health`.
+
+### Step 2: Deploy Frontend to Vercel
+1. Go to [Vercel Dashboard](https://vercel.com/new) and import `https://github.com/preethi1918/PLANORA`.
+2. Configure **Build & Development Settings**:
+   - **Root Directory**: `frontend`
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+3. Add the Vercel Environment Variable (Production & Preview):
+   - `VITE_API_BASE_URL` = `https://<your-backend-domain>/api` *(trailing slashes are stripped automatically by `frontend/src/services/api.js`)*
+4. Deploy. `frontend/vercel.json` automatically configures SPA fallback rewrites (`/(.*) -> /index.html`) so direct visits and browser refreshes on `/pricing`, `/login`, `/dashboard/*`, and `/admin/*` never 404, along with strict security response headers.
+
+---
+
 ## Screenshots (Placeholders)
 
 > Add captured UI screenshots to `docs/screenshots/` when running the local/Docker stack.

@@ -233,3 +233,5 @@ Planora uses a **React + Vite SPA** in `frontend/` and a **Java 17 Spring Boot A
 - _Customer Subscription Management & Razorpay Test Checkout_ (`docs/screenshots/checkout-modal.png`)
 - _Customer Billing History & OpenPDF Invoice Download_ (`docs/screenshots/billing-invoices.png`)
 - _Admin Control Center, User Management & Plan Analytics_ (`docs/screenshots/admin-portal.png`)
+
+*Live Link:*https://planora-git-main-preethiravi981-8484s-projects.vercel.app/
